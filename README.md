@@ -1,4 +1,4 @@
-# TelcoShield — Telecom Fraud & Anomaly Detection (Unsupervised ML)
+# Telcoshield — Telecom Fraud & Anomaly Detection (Unsupervised ML)
 
 TelcoShield is a telecom fraud/anomaly detection project built using **unsupervised / semi-supervised machine learning**.  
 It detects suspicious SIM/user behavior using **Isolation Forest** and provides an **interactive Streamlit dashboard** for:
