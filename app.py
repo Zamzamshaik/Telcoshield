@@ -25,6 +25,7 @@ st.set_page_config(page_title="TELCOSHIELD", page_icon="🛡️", layout="wide")
 MODEL_PATH = os.path.join("ml_models", "isolation_forest.pkl")
 
 # EXACT feature list used during training (must match your training script)
+
 TRAIN_FEATURES = [
     "call_duration_sec",
     "daily_call_count",
@@ -41,6 +42,7 @@ TRAIN_FEATURES = [
     "new_account_flag",
 ]
 
+
 # The only inputs you want on the Single User page
 USER_FEATURES = [
     "avg_call_duration_min",
@@ -48,17 +50,18 @@ USER_FEATURES = [
     "location_changes",
     "recharge_intensity",
     "mobility_score",
+    "data_usage_mb",
 ]
 
 # Safe defaults for missing features (used when user provides only 5)
 DEFAULTS = {
     "daily_sms_count": 10,
-    "data_usage_mb": 500,
     "recharge_amount_inr": 299,
     "account_age_days": 365,
-    "data_call_ratio": 100,
+    "data_call_ratio": 0.5,
     "new_account_flag": 0,
 }
+
 
 # -------------------------
 # UI THEME (No image required)
@@ -183,7 +186,7 @@ with st.sidebar:
         "Fraud Threshold (0–100)",
         min_value=0,
         max_value=100,
-        value=70,
+        value=50,
         help="Higher threshold = fewer users marked Fraud. Recommended 65–80 for demo.",
     )
     st.caption("✅ Threshold is applied to **Fraud Score** shown in Single & Bulk pages.")
@@ -210,32 +213,32 @@ def score_to_percent(score: float) -> float:
     return float(np.clip(pct, 0, 100))
 
 def make_full_row_from_5(user_input: dict) -> pd.DataFrame:
-    """
-    User provides only 5 values.
-    We build all TRAIN_FEATURES using safe defaults + basic relationships.
-    """
-    # required
     avg_min = float(user_input["avg_call_duration_min"])
     calls = float(user_input["daily_call_count"])
     loc = float(user_input["location_changes"])
     rech_int = float(user_input["recharge_intensity"])
     mob = float(user_input["mobility_score"])
+    data_mb = float(user_input["data_usage_mb"])
 
-    # build row
     row = dict(DEFAULTS)
+
+    # direct features
     row["avg_call_duration_min"] = avg_min
     row["daily_call_count"] = calls
     row["location_changes"] = loc
     row["recharge_intensity"] = rech_int
     row["mobility_score"] = mob
+    row["data_usage_mb"] = data_mb
 
-    # derived
-    row["call_duration_sec"] = avg_min * 60.0
-    row["activity_rate"] = calls + row["daily_sms_count"] + (row["data_usage_mb"] / 100.0)
+    # derived features (used during training)
+    row["call_duration_sec"] = avg_min * 60
+    row["activity_rate"] = calls + row["daily_sms_count"] + (data_mb / 100)
+    row["data_call_ratio"] = data_mb / max(calls, 1)
+    row["new_account_flag"] = 1 if row["account_age_days"] < 90 else 0
 
-    # keep training order
     df = pd.DataFrame([row])
     return df[TRAIN_FEATURES].copy()
+
 
 def bulk_prepare_df(uploaded_df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -388,6 +391,8 @@ elif st.session_state.page == "Single":
     with colB:
         recharge_intensity = st.number_input("Recharge Intensity", min_value=0.0, value=1.2, step=0.1)
         mobility_score = st.number_input("Mobility Score (0–100)", min_value=0.0, max_value=100.0, value=45.0, step=1.0)
+        data_usage_mb = st.number_input("Daily Data Usage (MB)", min_value=0.0, value=500.0, step=50.0)
+
 
     st.write("")
     do_predict = st.button("🚀 Predict Fraud Status")
@@ -406,12 +411,13 @@ elif st.session_state.page == "Single":
                 "location_changes": location_changes,
                 "recharge_intensity": recharge_intensity,
                 "mobility_score": mobility_score,
-            }
-
+                "data_usage_mb": data_usage_mb,
+                }
             df_model = make_full_row_from_5(user_input)
             score = model.decision_function(df_model)[0]
             fraud_score = score_to_percent(score)
             label = "Fraud" if fraud_score >= threshold else "Not Fraud"
+
 
             st.write("---")
             if label == "Fraud":
@@ -547,3 +553,4 @@ elif st.session_state.page == "Bulk":
                 )
 
     st.markdown("</div>", unsafe_allow_html=True)
+
