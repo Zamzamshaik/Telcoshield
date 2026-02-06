@@ -309,7 +309,7 @@ if st.session_state.page == "Home":
 <div class="card">
 <b>Welcome!</b> Choose what you want to do:
 <ul>
-<li><b>Single User Check</b> → enter only 5 behaviour inputs and get Fraud/Not Fraud + score</li>
+<li><b>Single User Check</b> → enter only 6 behaviour inputs and get Fraud/Not Fraud + score</li>
 <li><b>Bulk User Check</b> → upload CSV and download Fraud & Not-Fraud files</li>
 <li><b>Settings</b> → keep threshold in sidebar (already available)</li>
 </ul>
@@ -360,7 +360,7 @@ elif st.session_state.page == "Settings":
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown("### ℹ️ Model & Threshold Info")
     st.write(
-        "Your threshold is already in the sidebar. If sir asks, you can show:"
+        "The Threshold value is used to decide whether a SIM activity is fraudulent or non fraudulent.If the anomaly score exceeds the threshold, the SIM is marked as Fraud otherwise, it is marked as Normal"
     )
     st.markdown(
         f"""
